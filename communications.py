@@ -117,8 +117,11 @@ def send_whatsapp(contact: str, message: str):
         return f"NEED_PHONE:{contact}"   # signal to main that we need the phone number
 
     # URL scheme — opens WhatsApp directly to the chat with message pre-filled
-    encoded_msg = message.replace(" ", "%20").replace("\n", "%0A")
-    url = f"whatsapp://send?phone={phone}&text={encoded_msg}"
+    from urllib.parse import quote
+    # Strip any non-digit/+ characters from phone to prevent URL parameter injection
+    import re as _re2
+    phone_safe = _re2.sub(r'[^\d+]', '', phone)
+    url = f"whatsapp://send?phone={phone_safe}&text={quote(message)}"
 
     script = f'''
 tell application "WhatsApp" to activate
