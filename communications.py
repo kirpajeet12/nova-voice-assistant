@@ -117,13 +117,19 @@ def send_whatsapp(contact: str, message: str):
         return f"NEED_PHONE:{contact}"   # signal to main that we need the phone number
 
     # URL scheme — opens WhatsApp directly to the chat with message pre-filled
-    encoded_msg = message.replace(" ", "%20").replace("\n", "%0A")
+    from urllib.parse import quote as _quote
+    import re as _re2
+    # Validate phone: digits, +, leading + only
+    if not _re2.fullmatch(r'\+?[0-9]{7,15}', phone):
+        print(f"  [whatsapp] invalid phone number format: {phone!r}")
+        return "Couldn't send — invalid phone number."
+    encoded_msg = _quote(message, safe='')
     url = f"whatsapp://send?phone={phone}&text={encoded_msg}"
 
     script = f'''
 tell application "WhatsApp" to activate
 delay 0.5
-open location "{url}"
+open location "{_s(url)}"
 delay 3
 tell application "System Events"
     key code 36
