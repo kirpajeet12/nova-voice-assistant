@@ -65,7 +65,10 @@ def _needs_confirmation(text: str) -> bool:
     """Check if agent reply contains a sensitive tag that needs confirmation."""
     if "[READ_WHATSAPP:" in text:
         return False   # reading never needs confirmation
-    sensitive = ["[WHATSAPP:", "[EMAIL:", "[DRAFT_EMAIL:"]
+    # [RUN:] allows arbitrary AppleScript (including shell commands); always confirm.
+    # [TYPE:] can type passwords or commands into focused apps.
+    # [URL:] can navigate to malicious sites.
+    sensitive = ["[WHATSAPP:", "[EMAIL:", "[DRAFT_EMAIL:", "[RUN:", "[TYPE:", "[URL:"]
     return any(tag in text for tag in sensitive)
 
 def _preview(raw_reply: str) -> str:
