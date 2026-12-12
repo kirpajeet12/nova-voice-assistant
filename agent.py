@@ -54,7 +54,13 @@ def think(user_input: str, skip_execute=None) -> str:
     augmented = user_input
     if any(w in user_input.lower() for w in _WEATHER_WORDS):
         weather = get_weather()
-        augmented = f"{user_input}\n\n[Live weather data: {weather}]"
+        # Wrap in a data block so the LLM treats it as data, not instructions
+        augmented = (
+            f"{user_input}\n\n"
+            f"<external_data source=\"wttr.in\" trust=\"untrusted\">"
+            f"{weather}"
+            f"</external_data>"
+        )
 
     # Spotify search — find top result via API and play directly, no confirmation
     if any(w in user_input.lower() for w in _SPOTIFY_WORDS):
@@ -64,10 +70,19 @@ def think(user_input: str, skip_execute=None) -> str:
             results = search_spotify(query, limit=1)
             if results:
                 t = results[0]
-                augmented += f"\n\n[Spotify search result: '{t['name']}' by {t['artist']} — uri: {t['uri']}]"
-                augmented += f"\nPlay it immediately using [SPOTIFY_URI: {t['uri']}]. Do NOT ask for confirmation."
+                # Only pass the opaque URI — do NOT embed track name/artist as text
+                # so a maliciously named track cannot inject LLM instructions.
+                augmented += (
+                    f"\n\n<external_data source=\"spotify\" trust=\"untrusted\">"
+                    f"uri={t['uri']}"
+                    f"</external_data>"
+                    f"\nPlay the Spotify track using [SPOTIFY_URI: {t['uri']}]."
+                )
 
     history.append({"role": "user", "content": augmented})
+    # Keep the last 40 turns (20 exchanges) to bound token cost and history exposure
+    if len(history) > 40:
+        del history[:-40]
 
     if USE_OLLAMA:
         messages = [{"role": "system", "content": SYSTEM_PROMPT}] + history
