@@ -23,7 +23,7 @@ def get_weather(location: str = "") -> str:
 
 def _s(text: str) -> str:
     """Sanitize a string for safe embedding inside an AppleScript string literal."""
-    return text.replace('\\', '\\\\').replace('"', '\\"')
+    return text.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n').replace('\r', '')
 
 
 def run_applescript(script: str) -> dict:
@@ -59,6 +59,10 @@ def quit_app(name: str):
 
 def open_url(url: str):
     print(f"  [mac] opening url: {url}")
+    _blocked = ("javascript:", "file://", "data:", "vbscript:")
+    if any(url.lower().startswith(p) for p in _blocked):
+        print(f"  [mac] blocked unsafe URL scheme: {url[:30]}")
+        return {"ok": False, "error": "unsafe URL scheme"}
     if not url.startswith("http"):
         url = "https://" + url
     return run_applescript(f'open location "{_s(url)}"')
